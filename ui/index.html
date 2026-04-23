@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RAILOGIC — SPAD Root Cause Analyzer</title>
+<meta name="description" content="AI-powered railway SPAD incident root cause analysis tool using RAG pipeline."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:        #0a0c10;
+  --surface:   #111318;
+  --surface2:  #181c24;
+  --border:    #1f2433;
+  --border2:   #2a3040;
+  --accent:    #3b82f6;
+  --accent2:   #6366f1;
+  --success:   #22c55e;
+  --warning:   #f59e0b;
+  --danger:    #ef4444;
+  --text:      #e2e8f0;
+  --muted:     #64748b;
+  --muted2:    #94a3b8;
+  --rail:      #f59e0b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── Top rail stripe ── */
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--rail));z-index:100}
+
+/* ── Header ── */
+header{padding:28px 40px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;backdrop-filter:blur(10px);position:sticky;top:0;z-index:50;background:rgba(10,12,16,.85)}
+.logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;letter-spacing:-1px;flex-shrink:0}
+.brand{display:flex;flex-direction:column}
+.brand h1{font-size:1.25rem;font-weight:700;letter-spacing:.05em;color:var(--text)}
+.brand p{font-size:.72rem;color:var(--muted2);letter-spacing:.1em;text-transform:uppercase}
+.status-bar{margin-left:auto;display:flex;gap:12px}
+.status-pill{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;border:1px solid var(--border);font-size:.72rem;font-weight:500;color:var(--muted2);transition:all .3s}
+.status-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);transition:background .3s}
+.status-pill.ok .dot{background:var(--success);box-shadow:0 0 6px var(--success)}
+.status-pill.ok{border-color:#22c55e40;color:var(--success)}
+.status-pill.err .dot{background:var(--danger);box-shadow:0 0 6px var(--danger)}
+.status-pill.err{border-color:#ef444440;color:var(--danger)}
+
+/* ── Main layout ── */
+main{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
+
+/* ── Section title ── */
+.section-label{font-size:.7rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+
+/* ── Input mode tabs ── */
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px;width:fit-content;margin-bottom:28px}
+.tab{padding:8px 20px;border-radius:9px;border:none;cursor:pointer;font-family:inherit;font-size:.82rem;font-weight:500;color:var(--muted2);background:transparent;transition:all .25s;display:flex;align-items:center;gap:7px}
+.tab.active{background:var(--surface2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.tab:hover:not(.active){color:var(--text)}
+
+/* ── Card ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px}
+
+/* ── Textarea ── */
+textarea{width:100%;min-height:140px;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:14px 16px;color:var(--text);font-family:'Inter',sans-serif;font-size:.88rem;line-height:1.6;resize:vertical;outline:none;transition:border-color .2s}
+textarea:focus{border-color:var(--accent)}
+textarea::placeholder{color:var(--muted)}
+
+/* ── Drop zone ── */
+#drop-zone{border:2px dashed var(--border2);border-radius:12px;padding:48px 24px;text-align:center;cursor:pointer;transition:all .25s;position:relative}
+#drop-zone.drag-over{border-color:var(--accent);background:rgba(59,130,246,.06)}
+#drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-icon{font-size:2.5rem;margin-bottom:12px;opacity:.6}
+.drop-text{font-size:.9rem;color:var(--muted2)}
+.drop-text strong{color:var(--accent)}
+.drop-hint{font-size:.75rem;color:var(--muted);margin-top:6px}
+.file-badge{display:inline-flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:8px 14px;font-size:.82rem;color:var(--text);margin-top:12px}
+.file-badge .remove{cursor:pointer;color:var(--muted);font-size:1rem;line-height:1;transition:color .2s}
+.file-badge .remove:hover{color:var(--danger)}
+
+/* ── Analyze button ── */
+#analyze-btn{margin-top:20px;width:100%;padding:14px;border-radius:10px;border:none;cursor:pointer;font-family:inherit;font-size:.92rem;font-weight:600;letter-spacing:.03em;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;transition:all .25s;display:flex;align-items:center;justify-content:center;gap:8px}
+#analyze-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 24px rgba(99,102,241,.35)}
+#analyze-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ── Spinner ── */
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Results ── */
+#results{margin-top:36px;display:none}
+#results.show{display:block;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Meta strip ── */
+.meta-strip{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.meta-chip{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:.75rem;color:var(--muted2)}
+.meta-chip span{color:var(--text);font-weight:500}
+
+/* ── Result grid ── */
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:640px){.result-grid{grid-template-columns:1fr}}
+.result-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+.result-card .label{font-size:.68rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.result-card .value{font-size:1rem;font-weight:600;color:var(--text)}
+
+/* ── Category badge ── */
+.cat-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:.82rem;font-weight:600}
+.cat-loco{background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.25)}
+.cat-equip{background:rgba(245,158,11,.12);color:#fbbf24;border:1px solid rgba(245,158,11,.25)}
+.cat-signal{background:rgba(59,130,246,.12);color:#60a5fa;border:1px solid rgba(59,130,246,.25)}
+.cat-op{background:rgba(99,102,241,.12);color:#a78bfa;border:1px solid rgba(99,102,241,.25)}
+.cat-default{background:rgba(100,116,139,.12);color:#94a3b8;border:1px solid rgba(100,116,139,.25)}
+
+/* ── Confidence bar ── */
+.conf-bar-wrap{margin-top:8px}
+.conf-bar-track{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden;border:1px solid var(--border)}
+.conf-bar-fill{height:100%;border-radius:4px;transition:width 1s cubic-bezier(.22,1,.36,1)}
+.conf-value{font-size:1.4rem;font-weight:700;margin-bottom:6px}
+
+/* ── Error box ── */
+.error-box{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:12px;padding:16px 20px;color:#fca5a5;font-size:.88rem;display:flex;gap:10px;align-items:flex-start}
+
+/* ── Raw JSON ── */
+.json-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.8rem;color:var(--muted2);padding:10px 0;user-select:none;transition:color .2s}
+.json-toggle:hover{color:var(--text)}
+.json-toggle .arrow{transition:transform .25s;font-size:.7rem}
+.json-toggle.open .arrow{transform:rotate(90deg)}
+.json-block{display:none;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;overflow-x:auto;margin-top:6px}
+.json-block.show{display:block;animation:fadeUp .25s ease}
+pre{font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.7;color:#a5b4c8;white-space:pre-wrap;word-break:break-word}
+.json-key{color:#60a5fa}
+.json-str{color:#86efac}
+.json-num{color:#fbbf24}
+.json-bool{color:#f472b6}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">RL</div>
+  <div class="brand">
+    <h1>RAILOGIC</h1>
+    <p>SPAD Root Cause Analyzer</p>
+  </div>
+  <div class="status-bar">
+    <div class="status-pill" id="pill-kb"><span class="dot"></span>Knowledge Tree</div>
+    <div class="status-pill" id="pill-llm"><span class="dot"></span>Ollama LLM</div>
+  </div>
+</header>
+
+<main>
+  <p class="section-label">Input Mode</p>
+  <div class="tabs">
+    <button class="tab active" id="tab-text" onclick="switchTab('text')">
+      ✏️ Narrative Text
+    </button>
+    <button class="tab" id="tab-log" onclick="switchTab('log')">
+      📄 Upload Log File
+    </button>
+  </div>
+
+  <!-- TEXT MODE -->
+  <div class="card" id="panel-text">
+    <p class="section-label" style="margin-bottom:10px">Incident Narrative</p>
+    <textarea id="narrative-input" placeholder='Describe the incident — e.g. "Train skipped red signal at yard entry; driver was on 14-hour overtime shift. AWS alarm acknowledged but train did not stop."'></textarea>
+    <button id="analyze-btn" onclick="runAnalysis()">
+      <span id="btn-icon">🔍</span>
+      <span id="btn-text">Analyze Incident</span>
+    </button>
+  </div>
+
+  <!-- LOG MODE -->
+  <div class="card" id="panel-log" style="display:none">
+    <p class="section-label" style="margin-bottom:10px">Upload Log File</p>
+    <div id="drop-zone">
+      <input type="file" id="log-file-input" accept=".log,.txt,.csv" onchange="fileSelected(this)"/>
+      <div class="drop-icon">📋</div>
+      <div class="drop-text"><strong>Click to browse</strong> or drag & drop your log file</div>
+      <div class="drop-hint">Supports .log · .txt · .csv</div>
+      <div id="file-badge-wrap" style="display:none">
+        <div class="file-badge">
+          <span>📄</span>
+          <span id="file-name-label"></span>
+          <span class="remove" onclick="clearFile(event)">✕</span>
+        </div>
+      </div>
+    </div>
+    <button id="analyze-btn-log" onclick="runLogAnalysis()" style="margin-top:20px;width:100%;padding:14px;border-radius:10px;border:none;cursor:pointer;font-family:inherit;font-size:.92rem;font-weight:600;letter-spacing:.03em;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;transition:all .25s;display:flex;align-items:center;justify-content:center;gap:8px">
+      <span id="log-btn-icon">🔍</span>
+      <span id="log-btn-text">Analyze Log File</span>
+    </button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div id="error-wrap" style="display:none"></div>
+    <div id="result-content" style="display:none">
+      <p class="section-label">Analysis Report</p>
+      <div class="meta-strip" id="meta-strip"></div>
+      <div class="result-grid">
+        <div class="result-card">
+          <div class="label">Root Cause Category</div>
+          <div id="r-category" class="value">—</div>
+        </div>
+        <div class="result-card">
+          <div class="label">Sub-Category</div>
+          <div id="r-subcategory" class="value">—</div>
+        </div>
+        <div class="result-card">
+          <div class="label">Confidence Score</div>
+          <div id="r-confidence-val" class="conf-value">—</div>
+          <div class="conf-bar-wrap">
+            <div class="conf-bar-track"><div id="r-confidence-bar" class="conf-bar-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="result-card">
+          <div class="label">Source Reference</div>
+          <div id="r-source" class="value" style="font-size:.85rem;font-weight:400;color:var(--muted2)">—</div>
+        </div>
+      </div>
+      <!-- extra fields -->
+      <div id="r-extra"></div>
+      <!-- Raw JSON -->
+      <div class="json-toggle" id="json-toggle" onclick="toggleJson()">
+        <span class="arrow">▶</span> Raw JSON Response
+      </div>
+      <div class="json-block" id="json-block">
+        <pre id="json-pre"></pre>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── State ──────────────────────────────────────
+let currentTab = 'text';
+let selectedFile = null;
+
+// ── On load ────────────────────────────────────
+(async ()=>{
+  try{
+    const r = await fetch('/api/status');
+    const s = await r.json();
+    setPill('pill-kb', s.knowledge_tree);
+    setPill('pill-llm', s.ollama);
+  }catch(e){ /* offline */ }
+  setupDrop();
+})();
+
+function setPill(id, ok){
+  const el = document.getElementById(id);
+  el.classList.toggle('ok', ok);
+  el.classList.toggle('err', !ok);
+}
+
+// ── Tabs ───────────────────────────────────────
+function switchTab(tab){
+  currentTab = tab;
+  document.getElementById('panel-text').style.display = tab==='text'?'block':'none';
+  document.getElementById('panel-log').style.display  = tab==='log' ?'block':'none';
+  document.getElementById('tab-text').classList.toggle('active', tab==='text');
+  document.getElementById('tab-log').classList.toggle('active',  tab==='log');
+  hideResults();
+}
+
+// ── Drag & Drop ────────────────────────────────
+function setupDrop(){
+  const zone = document.getElementById('drop-zone');
+  zone.addEventListener('dragover', e=>{ e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', ()=> zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e=>{
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if(f) attachFile(f);
+  });
+}
+
+function fileSelected(input){
+  if(input.files[0]) attachFile(input.files[0]);
+}
+
+function attachFile(f){
+  selectedFile = f;
+  document.getElementById('file-name-label').textContent = f.name + ' (' + (f.size/1024).toFixed(1) + ' KB)';
+  document.getElementById('file-badge-wrap').style.display = 'block';
+}
+
+function clearFile(e){
+  e.stopPropagation();
+  selectedFile = null;
+  document.getElementById('file-badge-wrap').style.display='none';
+  document.getElementById('log-file-input').value='';
+}
+
+// ── Analysis — Text ────────────────────────────
+async function runAnalysis(){
+  const narrative = document.getElementById('narrative-input').value.trim();
+  if(!narrative){ alert('Please enter an incident narrative.'); return; }
+  setLoading(true, 'analyze-btn','btn-icon','btn-text');
+  hideResults();
+  try{
+    const r = await fetch('/api/analyze/text',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({narrative})
+    });
+    const data = await r.json();
+    renderResults(data, !r.ok);
+  }catch(e){ renderError('Network error: '+e.message); }
+  finally{ setLoading(false,'analyze-btn','btn-icon','btn-text'); }
+}
+
+// ── Analysis — Log File ────────────────────────
+async function runLogAnalysis(){
+  if(!selectedFile){ alert('Please select a log file first.'); return; }
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+  setLoading(true,'analyze-btn-log','log-btn-icon','log-btn-text');
+  hideResults();
+  try{
+    const r = await fetch('/api/analyze/log',{ method:'POST', body:fd });
+    const data = await r.json();
+    renderResults(data, !r.ok);
+  }catch(e){ renderError('Network error: '+e.message); }
+  finally{ setLoading(false,'analyze-btn-log','log-btn-icon','log-btn-text'); }
+}
+
+// ── Loading state ──────────────────────────────
+function setLoading(on, btnId, iconId, textId){
+  const btn = document.getElementById(btnId);
+  btn.disabled = on;
+  document.getElementById(iconId).innerHTML = on ? '<div class="spinner"></div>' : '🔍';
+  document.getElementById(textId).textContent = on ? 'Analyzing…' : (btnId==='analyze-btn'?'Analyze Incident':'Analyze Log File');
+}
+
+// ── Render ─────────────────────────────────────
+function hideResults(){
+  const r=document.getElementById('results');
+  r.classList.remove('show'); r.style.display='none';
+  document.getElementById('error-wrap').style.display='none';
+  document.getElementById('result-content').style.display='none';
+}
+
+function showResults(){
+  const r=document.getElementById('results');
+  r.style.display='block';
+  requestAnimationFrame(()=> r.classList.add('show'));
+}
+
+function renderError(msg){
+  document.getElementById('error-wrap').style.display='block';
+  document.getElementById('error-wrap').innerHTML =
+    `<div class="error-box"><span style="font-size:1.1rem">⚠️</span><div>${escHtml(msg)}</div></div>`;
+  showResults();
+}
+
+function renderResults(data, isError){
+  if(isError || data.error){
+    renderError(data.error || 'Unknown error from server');
+    return;
+  }
+
+  // Meta strip
+  const meta = data._meta || {};
+  let metaHtml = '';
+  if(meta.input_type) metaHtml += `<div class="meta-chip">Source: <span>${meta.input_type==='log_file'?'Log File':'Text Input'}</span></div>`;
+  if(meta.filename)   metaHtml += `<div class="meta-chip">File: <span>${escHtml(meta.filename)}</span></div>`;
+  if(meta.line_count) metaHtml += `<div class="meta-chip">Lines: <span>${meta.line_count.toLocaleString()}</span></div>`;
+  if(meta.narrative_preview) metaHtml += `<div class="meta-chip" style="max-width:100%;flex:1 0 100%">Extracted: <span style="font-weight:400;color:var(--muted2)">"${escHtml(meta.narrative_preview)}${meta.narrative_preview.length>=120?'…':''}"</span></div>`;
+  document.getElementById('meta-strip').innerHTML = metaHtml;
+
+  // Category
+  const cat = data.root_cause_category || data.category || '';
+  document.getElementById('r-category').innerHTML = cat ? `<span class="cat-badge ${catClass(cat)}">${escHtml(cat)}</span>` : '<span style="color:var(--muted)">—</span>';
+
+  // Sub-category
+  const sub = data.sub_category || data.subcategory || data.sub_category_detail || '';
+  document.getElementById('r-subcategory').textContent = sub || '—';
+
+  // Confidence
+  const raw = data.confidence_score ?? data.confidence ?? null;
+  const pct = raw != null ? Math.round(parseFloat(raw)*100) : null;
+  document.getElementById('r-confidence-val').textContent = pct != null ? pct+'%' : '—';
+  if(pct!=null){
+    const bar = document.getElementById('r-confidence-bar');
+    bar.style.background = pct>=75 ? 'linear-gradient(90deg,#22c55e,#86efac)' : pct>=50 ? 'linear-gradient(90deg,#f59e0b,#fcd34d)' : 'linear-gradient(90deg,#ef4444,#f87171)';
+    setTimeout(()=> bar.style.width=pct+'%', 100);
+  }
+
+  // Source
+  const src = data.source_page || data.source || data.reference || '';
+  document.getElementById('r-source').textContent = src ? (typeof src==='number'?'Page '+src:src) : 'No specific reference';
+
+  // Extra fields (anything not already shown or _meta)
+  const known = new Set(['root_cause_category','category','sub_category','subcategory','confidence_score','confidence','source_page','source','reference','_meta','sub_category_detail']);
+  const extras = Object.entries(data).filter(([k])=>!known.has(k));
+  let extraHtml = '';
+  if(extras.length){
+    extraHtml = '<div class="result-grid" style="margin-bottom:16px">';
+    extras.forEach(([k,v])=>{
+      const label = k.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+      const val = typeof v==='object'? JSON.stringify(v,null,2) : String(v);
+      extraHtml += `<div class="result-card"><div class="label">${escHtml(label)}</div><div class="value" style="font-size:.85rem;font-weight:400">${escHtml(val)}</div></div>`;
+    });
+    extraHtml += '</div>';
+  }
+  document.getElementById('r-extra').innerHTML = extraHtml;
+
+  // JSON
+  document.getElementById('json-pre').innerHTML = syntaxHighlight(data);
+  document.getElementById('json-block').classList.remove('show');
+  document.getElementById('json-toggle').classList.remove('open');
+
+  document.getElementById('result-content').style.display = 'block';
+  showResults();
+}
+
+function catClass(cat){
+  const c = cat.toLowerCase();
+  if(c.includes('loco')||c.includes('pilot')||c.includes('driver')) return 'cat-loco';
+  if(c.includes('equip')||c.includes('mechanical')) return 'cat-equip';
+  if(c.includes('signal')) return 'cat-signal';
+  if(c.includes('operat')||c.includes('procedur')) return 'cat-op';
+  return 'cat-default';
+}
+
+function toggleJson(){
+  const blk = document.getElementById('json-block');
+  const tog = document.getElementById('json-toggle');
+  const show = !blk.classList.contains('show');
+  blk.classList.toggle('show', show);
+  tog.classList.toggle('open', show);
+}
+
+function syntaxHighlight(obj){
+  return JSON.stringify(obj, null, 2)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"([^"]+)":/g,'<span class="json-key">"$1"</span>:')
+    .replace(/: "([^"]*)"/g,': <span class="json-str">"$1"</span>')
+    .replace(/: (\d+\.?\d*)/g,': <span class="json-num">$1</span>')
+    .replace(/: (true|false)/g,': <span class="json-bool">$1</span>');
+}
+
+function escHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+</script>
+</body>
+</html>
