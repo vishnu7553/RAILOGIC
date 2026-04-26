@@ -26,6 +26,10 @@ Thumbs.db
 # Logs / temp
 *.log
 *.tmp
+*.db
+*.sqlite
+
+test_multi.py
 
 # Knowledge tree (generated — run indexer to rebuild)
 # Knowledge/knowledge_tree.json

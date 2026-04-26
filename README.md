@@ -1,92 +1,108 @@
 # RAILOGIC — SPAD Root Cause Analyzer
 
-An AI-powered Railway SPAD (Signal Passed At Danger) incident analysis tool using a **RAG (Retrieval-Augmented Generation)** pipeline with a local LLM via Ollama.
+An AI-powered Railway SPAD (Signal Passed At Danger) incident analysis tool utilizing a **Retrieval-Augmented Generation (RAG)** pipeline. RAILOGIC processes complex textual narratives and raw log files, retrieves relevant railway operating procedures from a custom knowledge base, and outputs highly structured, multi-incident JSON reports.
 
-## Features
+## Key Features
 
-- 🔍 **RAG Pipeline** — retrieves relevant sections from indexed railway manuals before generating analysis
-- 🤖 **Local LLM** — powered by `gemma3n:e2b` via [Ollama](https://ollama.com/) (no cloud dependency)
-- 🖥️ **Web UI** — clean dark-mode interface for both text narratives and log file uploads
-- 📄 **Log File Support** — upload `.log`, `.txt`, or `.csv` incident logs for automatic narrative extraction
-- 📊 **Structured Output** — returns JSON with root cause category, sub-category, confidence score, and manual reference
+- **Multi-Provider AI Routing**: Support for local privacy-first models (via Ollama) as well as cloud-based intelligence (OpenAI ChatGPT, Google Gemini) via a dynamic routing architecture.
+- **Local RAG Pipeline**: Ingests custom PDF railway manuals and automatically retrieves the exact pages and operating rules relevant to the analyzed incident.
+- **Advanced Log Parsing**: Capable of processing raw `.log`, `.txt`, or `.csv` files. The system implements intelligent chunking to extract multiple independent incidents from a single complex file.
+- **Secure User Management**: Features a built-in SQLite database utilizing PBKDF2 SHA-256 cryptographic password hashing.
+- **Admin Dashboard**: Role-based access control (RBAC) panel embedded within the user interface for streamlined employee account management.
+- **Modern UI Architecture**: A responsive dark/light mode interface built with vanilla CSS, implementing scalable vector graphics (SVG) and optimized micro-interactions.
+
+---
 
 ## Architecture
 
-```
-main.py              ← CLI entry point
-app.py               ← Flask web server (UI backend)
-ui/index.html        ← Dark-mode web UI
-src/
-  orchestrator.py    ← RAG pipeline coordinator
-  retriever.py       ← Keyword-based context retrieval from knowledge tree
-  llm_client.py      ← Ollama API client
-  indexer.py         ← PDF manual parser → knowledge_tree.json
-  log_parser.py      ← Log file → narrative extractor
-Resources/           ← Place your railway manual PDFs here
-Knowledge/           ← Generated knowledge tree (auto-created by indexer)
+```text
+RAILOGIC/
+├── app.py               # Flask web server & API Gateway
+├── Makefile             # Automation scripts
+├── users.db             # SQLite database (auto-generated)
+├── src/
+│   ├── orchestrator.py  # RAG pipeline coordinator & JSON formatter
+│   ├── retriever.py     # Keyword-based context retrieval
+│   ├── llm_client.py    # Multi-provider (Ollama/OpenAI/Gemini) router
+│   ├── log_parser.py    # Log file text chunking
+│   ├── indexer.py       # PDF manual parser -> knowledge tree
+│   └── db.py            # SQLite user authentication & RBAC logic
+├── ui/
+│   ├── index.html       # Main application dashboard
+│   └── login.html       # Authentication screen
+├── Resources/           # Target directory for PDF manuals
+└── Knowledge/           # Generated knowledge tree output
 ```
 
-## Setup
+---
+
+## Setup & Installation
+
+A `Makefile` is provided to fully automate the installation process.
 
 ### 1. Prerequisites
-
 - Python 3.9+
-- [Ollama](https://ollama.com/) installed and running
-- `gemma3n:e2b` model pulled: `ollama pull gemma3n:e2b`
+- *(Optional)* [Ollama](https://ollama.com/) installed and running locally for offline inference.
 
-### 2. Install dependencies
-
+### 2. Automatic Setup
+Execute the following command to automatically create a virtual environment (`env/`) and install all required dependencies:
 ```bash
-python -m venv env
-source env/bin/activate
-pip install -r requirements.txt
+make setup
 ```
 
-### 3. Add your railway manuals
-
-Place PDF manuals in the `Resources/` folder, then run the indexer:
-
+### 3. Build the Knowledge Base
+Place any required operating manual PDFs into the `Resources/` directory, then execute the indexer to build the custom RAG knowledge tree:
 ```bash
-python -c "from src.indexer import index_all; index_all()"
+make index
 ```
 
-### 4. Run
-
-**Web UI (recommended):**
+### 4. Start the Server
 ```bash
-python app.py
-# Open http://127.0.0.1:5000
+make run
 ```
+The application will start on `http://127.0.0.1:5000`.
 
-**CLI:**
+---
+
+## Authentication & Access Control
+
+RAILOGIC is protected by a secure, session-based authentication system.
+
+**Initial Provisioning:**
+If the database is empty upon the first launch, the system automatically provisions a master administrator account to prevent lockout:
+- **Username:** `admin`
+- **Password:** `admin`
+
+**Managing Users:**
+Log in with the administrator account to access the **Admin Panel**. From this interface, administrators can securely provision new user accounts and assign standard `user` or elevated `admin` privileges.
+
+---
+
+## Application Usage
+
+### 1. Model Configuration
+Utilize the Model Configuration panel to select the desired LLM provider.
+- When selecting **Ollama**, the system will automatically query and list all locally installed models.
+- When selecting **OpenAI** or **Gemini**, input the respective API key. Keys are securely stored in the local browser session.
+
+### 2. Analysis Modes
+- **Narrative Text**: Input a manual description directly into the text field.
+- **Log File Upload**: Upload server logs or telemetry data. The system will filter extraneous noise and identify discrete incidents.
+
+### 3. Output Format
+RAILOGIC outputs distinct Incident records detailing:
+- **Root Cause Category** (e.g., Loco Pilot, Equipment, Signal)
+- **Sub-Category**
+- **Confidence Score**
+- **Source Reference** (exact page reference from the ingested PDF manuals)
+- An expandable view of the raw JSON response for debugging and integration.
+
+---
+
+## Maintenance
+
+To cleanly remove Python compilation artifacts (`__pycache__` and `.pyc` files), execute:
 ```bash
-python main.py "Train skipped red signal at yard; driver was on overtime."
+make clean
 ```
-
-## Usage
-
-### Text Narrative
-Type or paste an incident description directly into the UI.
-
-### Log File Upload
-Upload a `.log`, `.txt`, or `.csv` file — the system automatically extracts the most SPAD-relevant lines and builds a narrative for analysis.
-
-### Output
-```json
-{
-  "root_cause_category": "Loco Pilot",
-  "sub_category": "Fatigue / Overtime",
-  "confidence_score": 0.87,
-  "source_page": 42
-}
-```
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| LLM | Ollama (`gemma3n:e2b`) |
-| Retrieval | Keyword-scored knowledge tree |
-| Backend | Python + Flask |
-| PDF Parsing | PyMuPDF (fitz) |
-| Frontend | Vanilla HTML/CSS/JS |
+*(Note: This command does not modify the `users.db` database or the `env/` virtual environment).*

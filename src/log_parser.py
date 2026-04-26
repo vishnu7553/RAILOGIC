@@ -88,8 +88,8 @@ def _parse_text_log(content: str) -> str:
         fallback = [l.strip() for l in lines if l.strip()][:20]
         return " ".join(fallback)
 
-    # Sort by relevance, take top-25, then re-sort by original order
-    top_lines = sorted(scored, key=lambda x: x[0], reverse=True)[:25]
+    # Sort by relevance, take top-100, then re-sort by original order
+    top_lines = sorted(scored, key=lambda x: x[0], reverse=True)[:100]
     # De-duplicate
     seen = set()
     narrative_lines = []

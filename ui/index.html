@@ -24,6 +24,17 @@
   --muted2:    #94a3b8;
   --rail:      #f59e0b;
 }
+
+body.light-theme {
+  --bg:        #f8fafc;
+  --surface:   #ffffff;
+  --surface2:  #f1f5f9;
+  --border:    #e2e8f0;
+  --border2:   #cbd5e1;
+  --text:      #0f172a;
+  --muted:     #64748b;
+  --muted2:    #475569;
+}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
 
@@ -44,8 +55,25 @@ header{padding:28px 40px 24px;border-bottom:1px solid var(--border);display:flex
 .status-pill.err .dot{background:var(--danger);box-shadow:0 0 6px var(--danger)}
 .status-pill.err{border-color:#ef444440;color:var(--danger)}
 
+.icon-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+  transition: all 0.2s;
+}
+.icon-btn:hover { border-color: var(--accent); }
+#theme-icon { display: flex; align-items: center; justify-content: center; }
+
 /* ── Main layout ── */
-main{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
+main{max-width:1200px;margin:0 auto;padding:40px 24px 80px}
+.layout-grid{display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start}
+@media(max-width:850px){.layout-grid{grid-template-columns:1fr}}
+.layout-main{display:flex;flex-direction:column}
 
 /* ── Section title ── */
 .section-label{font-size:.7rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
@@ -63,6 +91,14 @@ main{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
 textarea{width:100%;min-height:140px;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:14px 16px;color:var(--text);font-family:'Inter',sans-serif;font-size:.88rem;line-height:1.6;resize:vertical;outline:none;transition:border-color .2s}
 textarea:focus{border-color:var(--accent)}
 textarea::placeholder{color:var(--muted)}
+
+/* ── Select & Settings ── */
+.settings-grid{display:flex;flex-direction:column;gap:12px}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;font-size:.75rem;font-weight:600;margin-bottom:6px;color:var(--muted)}
+.form-control{width:100%;padding:10px 14px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:'Inter',sans-serif;font-size:.85rem;outline:none;transition:border-color .2s}
+.form-control:focus{border-color:var(--accent)}
+.form-control:disabled{opacity:.5;cursor:not-allowed}
 
 /* ── Drop zone ── */
 #drop-zone{border:2px dashed var(--border2);border-radius:12px;padding:48px 24px;text-align:center;cursor:pointer;transition:all .25s;position:relative}
@@ -95,8 +131,11 @@ textarea::placeholder{color:var(--muted)}
 .meta-chip{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:.75rem;color:var(--muted2)}
 .meta-chip span{color:var(--text);font-weight:500}
 
+/* ── Incident Box ── */
+.incident-box{background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:24px}
+
 /* ── Result grid ── */
-.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:640px){.result-grid{grid-template-columns:1fr}}
 .result-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
 .result-card .label{font-size:.68rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
@@ -131,6 +170,15 @@ pre{font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.7;colo
 .json-str{color:#86efac}
 .json-num{color:#fbbf24}
 .json-bool{color:#f472b6}
+
+/* ── Admin Table ── */
+.admin-table{width:100%;border-collapse:collapse;margin-top:16px;font-size:.85rem}
+.admin-table th{text-align:left;padding:12px;border-bottom:1px solid var(--border);color:var(--muted);font-weight:600}
+.admin-table td{padding:12px;border-bottom:1px solid var(--border);color:var(--text)}
+.admin-table tr:last-child td{border-bottom:none}
+.btn-delete{background:transparent;border:1px solid rgba(239,68,68,.3);color:#f87171;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:.75rem;transition:all .2s}
+.btn-delete:hover{background:rgba(239,68,68,.1)}
+.btn-delete:disabled{opacity:.4;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -143,50 +191,90 @@ pre{font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.7;colo
   <div class="status-bar">
     <div class="status-pill" id="pill-kb"><span class="dot"></span>Knowledge Tree</div>
     <div class="status-pill" id="pill-llm"><span class="dot"></span>Ollama LLM</div>
+    <button class="icon-btn" id="theme-toggle" onclick="toggleTheme()" title="Toggle Theme"><span id="theme-icon"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path></svg></span></button>
+    <button class="icon-btn" id="logout-btn" onclick="logout()" title="Logout"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg></button>
   </div>
 </header>
 
 <main>
-  <p class="section-label">Input Mode</p>
-  <div class="tabs">
-    <button class="tab active" id="tab-text" onclick="switchTab('text')">
-      ✏️ Narrative Text
-    </button>
-    <button class="tab" id="tab-log" onclick="switchTab('log')">
-      📄 Upload Log File
-    </button>
-  </div>
+  <div class="layout-grid">
+    <div class="layout-main">
+      <p class="section-label">Input Mode</p>
+      <div class="tabs">
+        <button class="tab active" id="tab-text" onclick="switchTab('text')">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path stroke-linecap="round" stroke-linejoin="round" d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg> Narrative Text
+        </button>
+        <button class="tab" id="tab-log" onclick="switchTab('log')">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline stroke-linecap="round" stroke-linejoin="round" points="13 2 13 9 20 9"></polyline></svg> Upload Log File
+        </button>
+        <button class="tab" id="tab-admin" onclick="switchTab('admin')" style="display:none">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path stroke-linecap="round" stroke-linejoin="round" d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> Admin Panel
+        </button>
+      </div>
 
-  <!-- TEXT MODE -->
-  <div class="card" id="panel-text">
+      <div class="card" id="panel-text" style="margin-top: 28px;">
     <p class="section-label" style="margin-bottom:10px">Incident Narrative</p>
     <textarea id="narrative-input" placeholder='Describe the incident — e.g. "Train skipped red signal at yard entry; driver was on 14-hour overtime shift. AWS alarm acknowledged but train did not stop."'></textarea>
     <button id="analyze-btn" onclick="runAnalysis()">
-      <span id="btn-icon">🔍</span>
+      <span id="btn-icon"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
       <span id="btn-text">Analyze Incident</span>
     </button>
   </div>
 
   <!-- LOG MODE -->
-  <div class="card" id="panel-log" style="display:none">
+  <div class="card" id="panel-log" style="display:none; margin-top: 28px;">
     <p class="section-label" style="margin-bottom:10px">Upload Log File</p>
     <div id="drop-zone">
       <input type="file" id="log-file-input" accept=".log,.txt,.csv" onchange="fileSelected(this)"/>
-      <div class="drop-icon">📋</div>
+      <div class="drop-icon"><svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline stroke-linecap="round" stroke-linejoin="round" points="17 8 12 3 7 8"></polyline><line stroke-linecap="round" stroke-linejoin="round" x1="12" y1="3" x2="12" y2="15"></line></svg></div>
       <div class="drop-text"><strong>Click to browse</strong> or drag & drop your log file</div>
       <div class="drop-hint">Supports .log · .txt · .csv</div>
       <div id="file-badge-wrap" style="display:none">
         <div class="file-badge">
-          <span>📄</span>
+          <span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline stroke-linecap="round" stroke-linejoin="round" points="13 2 13 9 20 9"></polyline></svg></span>
           <span id="file-name-label"></span>
-          <span class="remove" onclick="clearFile(event)">✕</span>
+          <span class="remove" onclick="clearFile(event)"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span>
         </div>
       </div>
     </div>
     <button id="analyze-btn-log" onclick="runLogAnalysis()" style="margin-top:20px;width:100%;padding:14px;border-radius:10px;border:none;cursor:pointer;font-family:inherit;font-size:.92rem;font-weight:600;letter-spacing:.03em;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;transition:all .25s;display:flex;align-items:center;justify-content:center;gap:8px">
-      <span id="log-btn-icon">🔍</span>
+      <span id="log-btn-icon"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
       <span id="log-btn-text">Analyze Log File</span>
     </button>
+  </div>
+
+  <!-- ADMIN MODE -->
+  <div class="card" id="panel-admin" style="display:none; margin-top: 28px;">
+    <p class="section-label" style="margin-bottom:16px">User Management</p>
+    
+    <div style="background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:24px">
+      <p style="font-size:0.85rem; font-weight:600; margin-bottom:12px">Create New User</p>
+      <div style="display:flex; gap:12px">
+        <input type="text" id="new-username" class="form-control" placeholder="Username" style="flex:1" autocomplete="off"/>
+        <input type="password" id="new-password" class="form-control" placeholder="Password" style="flex:1" autocomplete="new-password"/>
+        <select id="new-role" class="form-control" style="width:120px">
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button onclick="createUser()" style="padding:10px 20px; background:var(--accent); color:#fff; border:none; border-radius:8px; cursor:pointer; font-weight:600; font-size:.85rem">Add</button>
+      </div>
+    </div>
+
+    <p style="font-size:0.85rem; font-weight:600; color:var(--muted)">Existing Users</p>
+    <div style="overflow-x:auto">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Role</th>
+            <th style="text-align:right">Action</th>
+          </tr>
+        </thead>
+        <tbody id="users-tbody">
+          <tr><td colspan="3" style="text-align:center;color:var(--muted)">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <!-- RESULTS -->
@@ -195,29 +283,7 @@ pre{font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.7;colo
     <div id="result-content" style="display:none">
       <p class="section-label">Analysis Report</p>
       <div class="meta-strip" id="meta-strip"></div>
-      <div class="result-grid">
-        <div class="result-card">
-          <div class="label">Root Cause Category</div>
-          <div id="r-category" class="value">—</div>
-        </div>
-        <div class="result-card">
-          <div class="label">Sub-Category</div>
-          <div id="r-subcategory" class="value">—</div>
-        </div>
-        <div class="result-card">
-          <div class="label">Confidence Score</div>
-          <div id="r-confidence-val" class="conf-value">—</div>
-          <div class="conf-bar-wrap">
-            <div class="conf-bar-track"><div id="r-confidence-bar" class="conf-bar-fill" style="width:0%"></div></div>
-          </div>
-        </div>
-        <div class="result-card">
-          <div class="label">Source Reference</div>
-          <div id="r-source" class="value" style="font-size:.85rem;font-weight:400;color:var(--muted2)">—</div>
-        </div>
-      </div>
-      <!-- extra fields -->
-      <div id="r-extra"></div>
+      <div id="incidents-container"></div>
       <!-- Raw JSON -->
       <div class="json-toggle" id="json-toggle" onclick="toggleJson()">
         <span class="arrow">▶</span> Raw JSON Response
@@ -226,24 +292,157 @@ pre{font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.7;colo
         <pre id="json-pre"></pre>
       </div>
     </div>
+    </div>
   </div>
+
+  <div class="layout-side">
+    <!-- SETTINGS -->
+    <div class="card" style="position: sticky; top: 100px;">
+      <p class="section-label">Model Configuration</p>
+      <div class="settings-grid">
+        <div class="form-group">
+          <label>Provider</label>
+          <select id="sel-provider" class="form-control" onchange="providerChanged()">
+            <option value="ollama">Ollama (Local)</option>
+            <option value="openai">OpenAI (ChatGPT)</option>
+            <option value="gemini">Google (Gemini)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Model</label>
+          <select id="sel-model" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label>API Key <span style="font-weight:400;color:var(--muted2)">(Optional for local)</span></label>
+          <input type="password" id="input-apikey" class="form-control" placeholder="sk-..." onchange="saveSettings()"/>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 </main>
 
 <script>
 // ── State ──────────────────────────────────────
 let currentTab = 'text';
 let selectedFile = null;
+let availableModels = {};
 
 // ── On load ────────────────────────────────────
 (async ()=>{
+  const savedTheme = localStorage.getItem('railogic_theme');
+  if (savedTheme === 'light') applyTheme(true);
+
+  try {
+    const rm = await fetch('/api/models');
+    if (rm.ok) {
+      availableModels = await rm.json();
+    }
+  } catch(e) {}
+
+  loadSettings();
+
+  try{
+    const r = await fetch('/api/auth/me');
+    if (!r.ok) {
+      window.location.href = '/login';
+      return;
+    }
+    const user = await r.json();
+    if (user.role === 'admin') {
+      document.getElementById('tab-admin').style.display = 'flex';
+      loadUsers();
+    }
+  }catch(e){ window.location.href = '/login'; }
+
   try{
     const r = await fetch('/api/status');
+    if (r.status === 401) {
+      window.location.href = '/login';
+      return;
+    }
     const s = await r.json();
     setPill('pill-kb', s.knowledge_tree);
     setPill('pill-llm', s.ollama);
   }catch(e){ /* offline */ }
   setupDrop();
 })();
+
+// ── Theme ──────────────────────────────────────
+const svgMoon = '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path></svg>';
+const svgSun = '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>';
+
+function applyTheme(isLight) {
+  if (isLight) {
+    document.body.classList.add('light-theme');
+    document.getElementById('theme-icon').innerHTML = svgSun;
+  } else {
+    document.body.classList.remove('light-theme');
+    document.getElementById('theme-icon').innerHTML = svgMoon;
+  }
+}
+function toggleTheme() {
+  const isLight = !document.body.classList.contains('light-theme');
+  localStorage.setItem('railogic_theme', isLight ? 'light' : 'dark');
+  applyTheme(isLight);
+}
+
+// ── Logout ─────────────────────────────────────
+async function logout() {
+  try {
+    await fetch('/api/logout', { method: 'POST' });
+    window.location.href = '/login';
+  } catch(e) {}
+}
+
+// ── Settings ───────────────────────────────────
+function loadSettings() {
+  const p = localStorage.getItem('railogic_provider') || 'ollama';
+  document.getElementById('sel-provider').value = p;
+  document.getElementById('input-apikey').value = localStorage.getItem('railogic_apikey') || '';
+  providerChanged(localStorage.getItem('railogic_model'));
+}
+
+function providerChanged(preselectModel) {
+  const p = document.getElementById('sel-provider').value;
+  const models = availableModels[p] || [];
+  const selModel = document.getElementById('sel-model');
+  selModel.innerHTML = '';
+  
+  if (models.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'No models found';
+    selModel.appendChild(opt);
+  } else {
+    models.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m;
+      opt.textContent = m;
+      selModel.appendChild(opt);
+    });
+    if (preselectModel && models.includes(preselectModel)) {
+      selModel.value = preselectModel;
+    }
+  }
+  
+  document.getElementById('input-apikey').disabled = (p === 'ollama');
+  saveSettings();
+}
+
+function saveSettings() {
+  localStorage.setItem('railogic_provider', document.getElementById('sel-provider').value);
+  localStorage.setItem('railogic_model', document.getElementById('sel-model').value);
+  localStorage.setItem('railogic_apikey', document.getElementById('input-apikey').value);
+}
+
+function getSettingsPayload() {
+  return {
+    provider: document.getElementById('sel-provider').value,
+    model: document.getElementById('sel-model').value,
+    api_key: document.getElementById('input-apikey').value
+  };
+}
 
 function setPill(id, ok){
   const el = document.getElementById(id);
@@ -256,9 +455,70 @@ function switchTab(tab){
   currentTab = tab;
   document.getElementById('panel-text').style.display = tab==='text'?'block':'none';
   document.getElementById('panel-log').style.display  = tab==='log' ?'block':'none';
+  document.getElementById('panel-admin').style.display = tab==='admin' ?'block':'none';
+  
   document.getElementById('tab-text').classList.toggle('active', tab==='text');
   document.getElementById('tab-log').classList.toggle('active',  tab==='log');
+  document.getElementById('tab-admin').classList.toggle('active',  tab==='admin');
   hideResults();
+}
+
+// ── Admin Panel ────────────────────────────────
+async function loadUsers() {
+  try {
+    const r = await fetch('/api/admin/users');
+    if (!r.ok) return;
+    const data = await r.json();
+    const tbody = document.getElementById('users-tbody');
+    tbody.innerHTML = '';
+    data.users.forEach(u => {
+      const isMaster = u.username === 'admin';
+      tbody.innerHTML += `
+        <tr>
+          <td style="font-weight:500">${escHtml(u.username)}</td>
+          <td><span class="cat-badge ${u.role==='admin'?'cat-op':'cat-default'}">${escHtml(u.role)}</span></td>
+          <td style="text-align:right">
+            <button class="btn-delete" onclick="deleteUser('${escHtml(u.username)}')" ${isMaster ? 'disabled title="Cannot delete master admin"':''}>Delete</button>
+          </td>
+        </tr>
+      `;
+    });
+  } catch(e) {}
+}
+
+async function createUser() {
+  const u = document.getElementById('new-username').value.trim();
+  const p = document.getElementById('new-password').value;
+  const r = document.getElementById('new-role').value;
+  if (!u || !p) return alert("Username and password required.");
+  
+  try {
+    const res = await fetch('/api/admin/users', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({username: u, password: p, role: r})
+    });
+    const data = await res.json();
+    if (res.ok) {
+      document.getElementById('new-username').value = '';
+      document.getElementById('new-password').value = '';
+      loadUsers();
+    } else {
+      alert(data.error || "Failed to create user");
+    }
+  } catch (e) { alert("Network error"); }
+}
+
+async function deleteUser(username) {
+  if (!confirm(`Are you sure you want to delete the user '${username}'?`)) return;
+  try {
+    const res = await fetch(`/api/admin/users/${username}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (res.ok) {
+      loadUsers();
+    } else {
+      alert(data.error || "Failed to delete user");
+    }
+  } catch (e) { alert("Network error"); }
 }
 
 // ── Drag & Drop ────────────────────────────────
@@ -297,11 +557,13 @@ async function runAnalysis(){
   setLoading(true, 'analyze-btn','btn-icon','btn-text');
   hideResults();
   try{
+    const payload = { narrative, ...getSettingsPayload() };
     const r = await fetch('/api/analyze/text',{
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({narrative})
+      body: JSON.stringify(payload)
     });
     const data = await r.json();
+    if(r.status === 401) { window.location.href = '/login'; return; }
     renderResults(data, !r.ok);
   }catch(e){ renderError('Network error: '+e.message); }
   finally{ setLoading(false,'analyze-btn','btn-icon','btn-text'); }
@@ -312,11 +574,17 @@ async function runLogAnalysis(){
   if(!selectedFile){ alert('Please select a log file first.'); return; }
   const fd = new FormData();
   fd.append('file', selectedFile);
+  const s = getSettingsPayload();
+  fd.append('provider', s.provider);
+  fd.append('model', s.model);
+  fd.append('api_key', s.api_key);
+  
   setLoading(true,'analyze-btn-log','log-btn-icon','log-btn-text');
   hideResults();
   try{
     const r = await fetch('/api/analyze/log',{ method:'POST', body:fd });
     const data = await r.json();
+    if(r.status === 401) { window.location.href = '/login'; return; }
     renderResults(data, !r.ok);
   }catch(e){ renderError('Network error: '+e.message); }
   finally{ setLoading(false,'analyze-btn-log','log-btn-icon','log-btn-text'); }
@@ -326,7 +594,7 @@ async function runLogAnalysis(){
 function setLoading(on, btnId, iconId, textId){
   const btn = document.getElementById(btnId);
   btn.disabled = on;
-  document.getElementById(iconId).innerHTML = on ? '<div class="spinner"></div>' : '🔍';
+  document.getElementById(iconId).innerHTML = on ? '<div class="spinner"></div>' : '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
   document.getElementById(textId).textContent = on ? 'Analyzing…' : (btnId==='analyze-btn'?'Analyze Incident':'Analyze Log File');
 }
 
@@ -347,7 +615,7 @@ function showResults(){
 function renderError(msg){
   document.getElementById('error-wrap').style.display='block';
   document.getElementById('error-wrap').innerHTML =
-    `<div class="error-box"><span style="font-size:1.1rem">⚠️</span><div>${escHtml(msg)}</div></div>`;
+    `<div class="error-box"><span style="font-size:1.1rem;display:flex;align-items:center"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span><div>${escHtml(msg)}</div></div>`;
   showResults();
 }
 
@@ -366,42 +634,69 @@ function renderResults(data, isError){
   if(meta.narrative_preview) metaHtml += `<div class="meta-chip" style="max-width:100%;flex:1 0 100%">Extracted: <span style="font-weight:400;color:var(--muted2)">"${escHtml(meta.narrative_preview)}${meta.narrative_preview.length>=120?'…':''}"</span></div>`;
   document.getElementById('meta-strip').innerHTML = metaHtml;
 
-  // Category
-  const cat = data.root_cause_category || data.category || '';
-  document.getElementById('r-category').innerHTML = cat ? `<span class="cat-badge ${catClass(cat)}">${escHtml(cat)}</span>` : '<span style="color:var(--muted)">—</span>';
+  const incidents = data.incidents || [];
+  const container = document.getElementById('incidents-container');
+  
+  if (incidents.length === 0) {
+    container.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--muted); border: 1px dashed var(--border); border-radius: 12px; margin-bottom: 20px;">No valid incidents found in the input.</div>';
+  } else {
+    let html = '';
+    incidents.forEach((inc, idx) => {
+      const cat = inc.root_cause_category || inc.category || '';
+      const catHtml = cat ? `<span class="cat-badge ${catClass(cat)}">${escHtml(cat)}</span>` : '<span style="color:var(--muted)">—</span>';
+      
+      const sub = inc.sub_category || inc.subcategory || inc.sub_category_detail || '—';
+      
+      const raw = inc.confidence_score ?? inc.confidence ?? null;
+      const pct = raw != null ? Math.round(parseFloat(raw)*100) : null;
+      const pctHtml = pct != null ? pct+'%' : '—';
+      const barBg = pct>=75 ? 'linear-gradient(90deg,#22c55e,#86efac)' : pct>=50 ? 'linear-gradient(90deg,#f59e0b,#fcd34d)' : 'linear-gradient(90deg,#ef4444,#f87171)';
+      
+      const src = inc.source_page || inc.source || inc.reference || '';
+      const srcHtml = src ? (typeof src==='number'?'Page '+src:src) : 'No specific reference';
 
-  // Sub-category
-  const sub = data.sub_category || data.subcategory || data.sub_category_detail || '';
-  document.getElementById('r-subcategory').textContent = sub || '—';
+      // Find extra fields
+      const known = new Set(['root_cause_category','category','sub_category','subcategory','confidence_score','confidence','source_page','source','reference','sub_category_detail']);
+      const extras = Object.entries(inc).filter(([k])=>!known.has(k));
+      let extraHtml = '';
+      if(extras.length){
+        extras.forEach(([k,v])=>{
+          const label = k.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+          const val = typeof v==='object'? JSON.stringify(v,null,2) : String(v);
+          extraHtml += `<div class="result-card"><div class="label">${escHtml(label)}</div><div class="value" style="font-size:.85rem;font-weight:400">${escHtml(val)}</div></div>`;
+        });
+      }
 
-  // Confidence
-  const raw = data.confidence_score ?? data.confidence ?? null;
-  const pct = raw != null ? Math.round(parseFloat(raw)*100) : null;
-  document.getElementById('r-confidence-val').textContent = pct != null ? pct+'%' : '—';
-  if(pct!=null){
-    const bar = document.getElementById('r-confidence-bar');
-    bar.style.background = pct>=75 ? 'linear-gradient(90deg,#22c55e,#86efac)' : pct>=50 ? 'linear-gradient(90deg,#f59e0b,#fcd34d)' : 'linear-gradient(90deg,#ef4444,#f87171)';
-    setTimeout(()=> bar.style.width=pct+'%', 100);
-  }
-
-  // Source
-  const src = data.source_page || data.source || data.reference || '';
-  document.getElementById('r-source').textContent = src ? (typeof src==='number'?'Page '+src:src) : 'No specific reference';
-
-  // Extra fields (anything not already shown or _meta)
-  const known = new Set(['root_cause_category','category','sub_category','subcategory','confidence_score','confidence','source_page','source','reference','_meta','sub_category_detail']);
-  const extras = Object.entries(data).filter(([k])=>!known.has(k));
-  let extraHtml = '';
-  if(extras.length){
-    extraHtml = '<div class="result-grid" style="margin-bottom:16px">';
-    extras.forEach(([k,v])=>{
-      const label = k.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
-      const val = typeof v==='object'? JSON.stringify(v,null,2) : String(v);
-      extraHtml += `<div class="result-card"><div class="label">${escHtml(label)}</div><div class="value" style="font-size:.85rem;font-weight:400">${escHtml(val)}</div></div>`;
+      html += `
+        <div class="incident-box">
+          ${incidents.length > 1 ? `<p class="section-label" style="margin-bottom: 16px;">Incident #${idx + 1}</p>` : ''}
+          <div class="result-grid">
+            <div class="result-card">
+              <div class="label">Root Cause Category</div>
+              <div class="value">${catHtml}</div>
+            </div>
+            <div class="result-card">
+              <div class="label">Sub-Category</div>
+              <div class="value">${escHtml(sub)}</div>
+            </div>
+            <div class="result-card">
+              <div class="label">Confidence Score</div>
+              <div class="conf-value">${pctHtml}</div>
+              <div class="conf-bar-wrap">
+                <div class="conf-bar-track"><div class="conf-bar-fill" style="width:${pct != null ? pct : 0}%; background: ${barBg}"></div></div>
+              </div>
+            </div>
+            <div class="result-card">
+              <div class="label">Source Reference</div>
+              <div class="value" style="font-size:.85rem;font-weight:400;color:var(--muted2)">${escHtml(srcHtml)}</div>
+            </div>
+            ${extraHtml}
+          </div>
+        </div>
+      `;
     });
-    extraHtml += '</div>';
+    container.innerHTML = html;
   }
-  document.getElementById('r-extra').innerHTML = extraHtml;
 
   // JSON
   document.getElementById('json-pre').innerHTML = syntaxHighlight(data);
