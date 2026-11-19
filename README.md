@@ -1,6 +1,6 @@
 # RAILOGIC — SPAD Root Cause Analyzer
 
-An AI-powered Railway SPAD (Signal Passed At Danger) incident analysis tool utilizing a **Retrieval-Augmented Generation (RAG)** pipeline. RAILOGIC processes complex textual narratives and raw log files, retrieves relevant railway operating procedures from a custom knowledge base, and outputs highly structured, multi-incident JSON reports.
+An AI-powered Railway SPAD (Signal Passed At Danger) incident analysis tool utilizing a **Retrieval-Augmented Generation (RAG)** pipeline. RAILOGIC processes complex textual narratives and raw log files, retrieves relevant railway operating procedures from a custom knowledge base, and outputs highly structured, multi-incident JSON reports. The pipeline spans a Flask API gateway, a PDF indexing and retrieval layer, and a provider-agnostic LLM layer, all coordinated through a single orchestrator.
 
 ## Key Features
 
@@ -14,6 +14,10 @@ An AI-powered Railway SPAD (Signal Passed At Danger) incident analysis tool util
 ---
 
 ## Architecture
+
+![RAILOGIC Architecture](Picture1.png)
+
+The system is organized around the components shown above; the repository layout below maps directly to them:
 
 ```text
 RAILOGIC/
